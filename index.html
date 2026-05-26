@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nigeria Kidnapping Crisis — Awareness Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #181818;
+    --border: #2a2a2a;
+    --red: #e63232;
+    --amber: #f59e0b;
+    --amber-dim: rgba(245,158,11,0.12);
+    --text: #e8e8e8;
+    --muted: #666;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+    --display: 'Bebas Neue', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; overflow-x: hidden; }
+
+  /* Header */
+  header {
+    position: relative; border-bottom: 1px solid var(--border);
+    padding: 32px 40px 24px; display: flex; align-items: flex-end;
+    justify-content: space-between; gap: 24px; flex-wrap: wrap; z-index: 1;
+  }
+  .alert-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 10px; font-weight: 600;
+    letter-spacing: 0.15em; text-transform: uppercase; color: var(--red);
+    border: 1px solid var(--red); padding: 4px 10px; margin-bottom: 12px;
+  }
+  .alert-badge::before {
+    content: ''; width: 6px; height: 6px; background: var(--red);
+    border-radius: 50%; animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  h1 { font-family: var(--display); font-size: clamp(36px,6vw,72px); line-height: 0.95; letter-spacing: 0.02em; }
+  h1 span { color: var(--amber); }
+  .subtitle { margin-top: 10px; font-size: 13px; color: var(--muted); font-family: var(--mono); letter-spacing: 0.05em; }
+  .last-updated { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: 0.05em; text-align:right; }
+
+  /* Stats bar */
+  .stats-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); border-bottom: 1px solid var(--border); }
+  .stat-cell { padding: 28px 32px; border-right: 1px solid var(--border); }
+  .stat-cell:last-child { border-right: none; }
+  .stat-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .stat-value { font-family: var(--display); font-size: 42px; line-height: 1; color: var(--amber); }
+  .stat-period { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+  /* Main */
+  main { position: relative; z-index: 1; padding: 40px; max-width: 1400px; margin: 0 auto; }
+
+  /* Section header */
+  .section-header { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+  .section-title { font-family: var(--display); font-size: 22px; letter-spacing: 0.05em; }
+  .section-count { font-family: var(--mono); font-size: 11px; color: var(--muted); padding: 3px 8px; border: 1px solid var(--border); }
+
+  /* MAP SECTION */
+  .map-section { margin-bottom: 48px; }
+  .map-wrapper {
+    background: var(--surface); border: 1px solid var(--border);
+    display: grid; grid-template-columns: 1fr 320px; gap: 0; min-height: 520px;
+  }
+  .map-container { position: relative; padding: 20px; overflow: hidden; }
+  #nigeria-map { width: 100%; height: 100%; }
+
+  /* State dots on map */
+  .map-dot {
+    cursor: pointer; transition: r 0.2s, opacity 0.2s;
+  }
+  .map-dot:hover { opacity: 0.85; }
+
+  /* Map legend panel */
+  .map-panel {
+    border-left: 1px solid var(--border); padding: 24px 20px;
+    display: flex; flex-direction: column; gap: 8px; overflow-y: auto; max-height: 520px;
+  }
+  .map-panel-title { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+
+  .geo-item {
+    padding: 10px 12px; border: 1px solid var(--border); cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .geo-item:hover, .geo-item.active { border-color: var(--amber); background: var(--amber-dim); }
+  .geo-state { font-family: var(--display); font-size: 16px; letter-spacing: 0.04em; color: var(--text); }
+  .geo-region { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .geo-count {
+    display: inline-block; margin-top: 6px;
+    font-family: var(--mono); font-size: 10px; font-weight: 600;
+    color: var(--amber); border: 1px solid rgba(245,158,11,0.3); padding: 2px 6px;
+  }
+  .geo-victims { font-family: var(--mono); font-size: 10px; color: #aaa; margin-top: 3px; }
+
+  /* Map tooltip */
+  .map-tooltip {
+    position: absolute; background: #1a1a1a; border: 1px solid var(--amber);
+    padding: 8px 12px; font-family: var(--mono); font-size: 11px; color: var(--text);
+    pointer-events: none; z-index: 10; display: none; max-width: 200px; line-height: 1.5;
+  }
+
+  /* Filter bar */
+  .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 32px; align-items: center; }
+  .filter-label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+  .filter-btn {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 8px 16px; border: 1px solid var(--border); background: var(--surface);
+    color: var(--muted); cursor: pointer; transition: all 0.15s;
+  }
+  .filter-btn:hover { border-color: var(--amber); color: var(--amber); background: var(--amber-dim); }
+  .filter-btn.active { border-color: var(--amber); color: var(--amber); background: var(--amber-dim); }
+  .search-input {
+    font-family: var(--mono); font-size: 12px; padding: 8px 14px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    outline: none; width: 220px; margin-left: auto; transition: border-color 0.15s;
+  }
+  .search-input:focus { border-color: var(--amber); }
+  .search-input::placeholder { color: var(--muted); }
+
+  /* Incident ID badge */
+  .card-id {
+    font-family: var(--mono); font-size: 9px; color: var(--muted);
+    letter-spacing: 0.1em; margin-bottom: 6px; opacity: 0.5;
+  }
+
+  /* Incident grid */
+  .incident-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px,1fr)); gap: 2px; margin-bottom: 48px; }
+  .incident-card {
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 20px 22px; transition: border-color 0.15s, background 0.15s;
+  }
+  .incident-card:hover { border-color: #3a3a3a; background: var(--surface2); }
+  .incident-card.hidden { display: none !important; }
+  .incident-card.featured { border-color: rgba(245,158,11,0.35); background: linear-gradient(135deg,var(--surface2),#141008); }
+
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; gap: 8px; }
+  .card-date { font-family: var(--mono); font-size: 11px; color: var(--amber); letter-spacing: 0.08em; }
+  .card-type { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; flex-shrink: 0; }
+  .type-school { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+  .type-community { background: rgba(245,158,11,0.12); color: var(--amber); border: 1px solid rgba(245,158,11,0.3); }
+  .type-farmer { background: rgba(34,197,94,0.1); color: #4ade80; border: 1px solid rgba(34,197,94,0.25); }
+  .type-religious { background: rgba(168,85,247,0.12); color: #c084fc; border: 1px solid rgba(168,85,247,0.3); }
+  .type-mixed { background: rgba(99,102,241,0.12); color: #818cf8; border: 1px solid rgba(99,102,241,0.3); }
+
+  .card-location { font-family: var(--display); font-size: 20px; letter-spacing: 0.04em; line-height: 1.1; margin-bottom: 8px; }
+  .card-location span { color: var(--muted); font-size: 14px; }
+  .card-desc { font-size: 13px; color: #aaa; line-height: 1.55; margin-bottom: 14px; }
+  .card-meta { display: flex; gap: 16px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 12px; }
+  .meta-item { display: flex; flex-direction: column; gap: 2px; }
+  .meta-key { font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .meta-val { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--text); }
+  .status-active { color: var(--red); }
+  .status-resolved { color: #4ade80; }
+  .status-partial { color: var(--amber); }
+  .status-unknown { color: var(--muted); }
+  .card-source { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 10px; color: var(--muted); text-decoration: none; margin-top: 10px; transition: color 0.15s; }
+  .card-source:hover { color: var(--amber); }
+  .card-source::before { content: '↗'; font-size: 11px; }
+
+  /* Toggle button */
+  .resp-toggle {
+    display: flex; align-items: center; gap: 6px; margin-top: 14px;
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 7px 12px; border: 1px solid var(--border); background: transparent;
+    color: var(--muted); cursor: pointer; transition: all 0.15s; width: 100%;
+  }
+  .resp-toggle:hover { border-color: var(--amber); color: var(--amber); background: var(--amber-dim); }
+  .resp-toggle.open { border-color: var(--amber); color: var(--amber); background: var(--amber-dim); }
+
+  /* Response panel (hidden by default) */
+  .resp-panel {
+    display: none; margin-top: 2px; padding: 14px 14px 12px;
+    border: 1px solid var(--border); border-top: none;
+    animation: fadeDown 0.2s ease;
+  }
+  .resp-panel.visible { display: block; }
+  @keyframes fadeDown { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+
+  .resp-panel-tag {
+    display: inline-block; font-family: var(--mono); font-size: 10px;
+    letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; margin-bottom: 10px;
+  }
+  .resp-panel-text { font-size: 12px; color: #aaa; line-height: 1.6; margin-bottom: 10px; }
+  .resp-verdict {
+    display: flex; align-items: flex-start; gap: 6px; font-family: var(--mono); font-size: 11px;
+    padding: 8px 10px; background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .verdict-label { color: var(--muted); flex-shrink: 0; }
+  .verdict-critical { color: var(--red); font-weight: 600; }
+  .verdict-partial { color: var(--amber); font-weight: 600; }
+  .verdict-positive { color: #4ade80; font-weight: 600; }
+
+  /* Panel color variants */
+  .resp-panel.resp-critical { border-color: rgba(230,50,50,0.25); }
+  .resp-panel.resp-partial { border-color: rgba(245,158,11,0.25); }
+  .resp-panel.resp-positive { border-color: rgba(74,222,128,0.25); }
+  .resp-panel.resp-critical .resp-panel-tag { background: rgba(230,50,50,0.1); color: #f87171; border: 1px solid rgba(230,50,50,0.3); }
+  .resp-panel.resp-partial .resp-panel-tag { background: rgba(245,158,11,0.1); color: var(--amber); border: 1px solid rgba(245,158,11,0.3); }
+  .resp-panel.resp-positive .resp-panel-tag { background: rgba(74,222,128,0.1); color: #4ade80; border: 1px solid rgba(74,222,128,0.3); }
+  .resp-panel.resp-intl .resp-panel-tag { background: rgba(129,140,248,0.1); color: #818cf8; border: 1px solid rgba(129,140,248,0.3); }
+
+  /* Sources */
+  .sources-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px,1fr)); gap: 12px; margin-bottom: 48px; }
+  .source-card { background: var(--surface); border: 1px solid var(--border); padding: 16px 18px; display: flex; gap: 12px; align-items: flex-start; }
+  .source-icon { width: 32px; height: 32px; background: var(--amber-dim); border: 1px solid rgba(245,158,11,0.3); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+  .source-name { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .source-desc { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+  /* Footer */
+  footer { border-top: 1px solid var(--border); padding: 24px 40px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .footer-text { font-family: var(--mono); font-size: 11px; color: var(--muted); line-height: 1.6; }
+  .footer-text strong { color: var(--amber); }
+
+  @media (max-width: 900px) {
+    .map-wrapper { grid-template-columns: 1fr; }
+    .map-panel { border-left: none; border-top: 1px solid var(--border); max-height: 300px; }
+  }
+  @media (max-width: 700px) {
+    header, main, footer { padding: 20px; }
+    .stats-bar { grid-template-columns: repeat(2,1fr); }
+    .incident-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="alert-badge">Crisis Awareness Dashboard</div>
+    <h1>NIGERIA<br><span>KIDNAPPING</span><br>CRISIS</h1>
+    <p class="subtitle">// Compiled from public sources &bull; For awareness &amp; advocacy</p>
+  </div>
+  <div class="last-updated">Last updated: May 2026<br>Data period: 2024–2026<br>Sources: NHRC &middot; HRW &middot; SBM Intelligence &middot; NBS</div>
+</header>
+
+<div class="stats-bar">
+  <div class="stat-cell">
+    <div class="stat-label">Kidnappings Documented</div>
+    <div class="stat-value">4,722</div>
+    <div class="stat-period">Jul 2024–Jun 2025 &middot; SBM Intelligence</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-label">Incidents Recorded</div>
+    <div class="stat-value">997</div>
+    <div class="stat-period">Jul 2024–Jun 2025 &middot; SBM Intelligence</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-label">Deaths Recorded</div>
+    <div class="stat-value">762</div>
+    <div class="stat-period">Jul 2024–Jun 2025 &middot; SBM Intelligence</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-label">School Kidnappings</div>
+    <div class="stat-value">10+</div>
+    <div class="stat-period">In under 2 years &middot; Save the Children</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-label">Incidents in Dashboard</div>
+    <div class="stat-value" id="stat-incidents-dashboard">0</div>
+    <div class="stat-period">Live count &middot; Updates as records added</div>
+  </div>
+</div>
+
+<main>
+
+  <!-- GEOGRAPHIC MAP SECTION -->
+  <div class="map-section">
+    <div class="section-header">
+      <div class="section-title">GEOGRAPHIC DISTRIBUTION</div>
+      <div class="section-count">15 states affected</div>
+    </div>
+    <div class="map-wrapper">
+      <div class="map-container">
+        <div class="map-tooltip" id="map-tooltip"></div>
+        <!-- Nigeria SVG Map with incident dots -->
+        <svg id="nigeria-map" viewBox="0 0 500 480" xmlns="http://www.w3.org/2000/svg">
+          <!-- Nigeria outline - simplified shape -->
+          <defs>
+            <radialGradient id="dotGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" style="stop-color:#e63232;stop-opacity:0.8"/>
+              <stop offset="100%" style="stop-color:#e63232;stop-opacity:0"/>
+            </radialGradient>
+          </defs>
+
+          <!-- Nigeria rough country outline -->
+          <path d="M 60 80 L 90 60 L 130 55 L 170 50 L 210 48 L 250 50 L 290 55 L 330 60 L 370 70 L 400 90 L 420 120 L 430 155 L 435 190 L 430 225 L 420 255 L 400 280 L 380 310 L 360 340 L 340 365 L 310 385 L 280 400 L 250 410 L 220 415 L 200 420 L 185 430 L 175 440 L 160 435 L 150 420 L 140 400 L 130 380 L 115 360 L 100 335 L 85 305 L 70 275 L 58 245 L 50 215 L 48 185 L 50 155 L 55 125 Z"
+            fill="#1a1a1a" stroke="#333" stroke-width="1.5"/>
+
+          <!-- Region labels -->
+          <text x="200" y="100" font-family="'IBM Plex Mono',monospace" font-size="9" fill="#444" text-anchor="middle">NORTH-WEST</text>
+          <text x="330" y="115" font-family="'IBM Plex Mono',monospace" font-size="9" fill="#444" text-anchor="middle">NORTH-EAST</text>
+          <text x="270" y="200" font-family="'IBM Plex Mono',monospace" font-size="9" fill="#444" text-anchor="middle">NORTH-CENTRAL</text>
+          <text x="160" y="290" font-family="'IBM Plex Mono',monospace" font-size="9" fill="#444" text-anchor="middle">SOUTH-WEST</text>
+          <text x="310" y="310" font-family="'IBM Plex Mono',monospace" font-size="9" fill="#444" text-anchor="middle">SOUTH-EAST</text>
+          <text x="280" y="370" font-family="'IBM Plex Mono',monospace" font-size="9" fill="#444" text-anchor="middle">SOUTH-SOUTH</text>
+
+          <!-- Grid lines for reference -->
+          <line x1="50" y1="170" x2="440" y2="170" stroke="#222" stroke-width="0.5" stroke-dasharray="4,4"/>
+          <line x1="50" y1="260" x2="440" y2="260" stroke="#222" stroke-width="0.5" stroke-dasharray="4,4"/>
+          <line x1="245" y1="50" x2="245" y2="440" stroke="#222" stroke-width="0.5" stroke-dasharray="4,4"/>
+
+          <!-- INCIDENT DOTS — positioned by approximate state coordinates -->
+          <!-- Zamfara - NW - highest victims 1203 -->
+          <circle class="map-dot" cx="150" cy="115" r="20" fill="rgba(230,50,50,0.25)" stroke="#e63232" stroke-width="1.5"
+            data-state="Zamfara" data-region="North-West" data-victims="1,203" data-incidents="Highest in Nigeria" onclick="highlightState('zamfara')"/>
+          <circle cx="150" cy="115" r="8" fill="#e63232" opacity="0.9" style="pointer-events:none"/>
+          <text x="150" y="142" font-family="'IBM Plex Mono',monospace" font-size="8" fill="#e63232" text-anchor="middle">ZAMFARA</text>
+
+          <!-- Katsina - NW -->
+          <circle class="map-dot" cx="210" cy="90" r="14" fill="rgba(230,50,50,0.2)" stroke="#e63232" stroke-width="1.5"
+            data-state="Katsina" data-region="North-West" data-victims="High" data-incidents="131 incidents" onclick="highlightState('katsina')"/>
+          <circle cx="210" cy="90" r="6" fill="#e63232" opacity="0.85" style="pointer-events:none"/>
+          <text x="210" y="112" font-family="'IBM Plex Mono',monospace" font-size="8" fill="#e63232" text-anchor="middle">KATSINA</text>
+
+          <!-- Kebbi - NW (school kidnapping Nov 2025) -->
+          <circle class="map-dot" cx="110" cy="135" r="13" fill="rgba(245,158,11,0.2)" stroke="#f59e0b" stroke-width="1.5"
+            data-state="Kebbi" data-region="North-West" data-victims="25 girls" data-incidents="School kidnapping Nov 2025" onclick="highlightState('kebbi')"/>
+          <circle cx="110" cy="135" r="5" fill="#f59e0b" opacity="0.9" style="pointer-events:none"/>
+          <text x="110" y="156" font-family="'IBM Plex Mono',monospace" font-size="8" fill="#f59e0b" text-anchor="middle">KEBBI</text>
+
+          <!-- Sokoto - NW -->
+          <circle class="map-dot" cx="100" cy="90" r="11" fill="rgba(245,158,11,0.2)" stroke="#f59e0b" stroke-width="1.5"
+            data-state="Sokoto" data-region="North-West" data-victims="Wedding party" data-incidents="Community abduction 2025" onclick="highlightState('sokoto')"/>
+          <circle cx="100" cy="90" r="5" fill="#f59e0b" opacity="0.9" style="pointer-events:none"/>
+          <text x="100" y="110" font-family="'IBM Plex Mono',monospace" font-size="8" fill="#f59e0b" text-anchor="middle">SOKOTO</text>
+
+          <!-- Kaduna - NW/NC (multiple incidents) -->
+          <circle class="map-dot" cx="240" cy="145" r="18" fill="rgba(230,50,50,0.25)" stroke="#e63232" stroke-width="1.5"
+            data-state="Kaduna" data-region="North-West/Central" data-victims="300+ students + 87+ community" data-incidents="Kuriga school + Kajuru + Churches Jan 2026" onclick="highlightState('kaduna')"/>
+          <circle cx="240" cy="145" r="7" fill="#e63232" opacity="0.9" style="pointer-events:none"/>
+          <text x="240" y="170" font-family="'IBM Plex Mono',monospace" font-size="8" fill="#e63232" text-anchor="middle">KADUNA</text>
+
+          <!-- Niger State - NC (school Nov 2025) -->
+          <circle class="map-dot" cx="250" cy="210" r="14" fill="rgba(230,50,50,0.2)" stroke="#e63232" stroke-width="1.5"
+            data-state="Niger" data-region="North-Central" data-victims="315 (303 students + 12 teachers)" data-incidents="St. Mary's school Nov 21 2025" onclick="highlightState('niger')"/>
+          <circle cx="250" cy="210" r="6" fill="#e63232" opacity="0.9" style="pointer-events:none"/>
+          <text x="268" y="212" font-family="'IBM Plex Mono',monospace" font-size="8" fill="#e63232">NIGER</text>
+
+          <!-- Kogi - NC (pastor kidnapping) -->
+          <circle class="map-dot" cx="300" cy="255" r="11" fill="rgba(192,132,252,0.2)" stroke="#c084fc" stroke-width="1.5"
+            data-state="Kogi" data-region="North-Central" data-victims="Pastor + wife" data-incidents="Religious targeting 2025" onclick="highlightState('kogi')"/>
+          <circle cx="300" cy="255" r="5" fill="#c084fc" opacity="0.9" style="pointer-events:none"/>
+          <text x="316" y="257" font-family="'IBM Plex Mono',monospace" font-size="8" fill="#c084fc">KOGI</text>
+
+          <!-- Borno - NE (Chibok) -->
+          <circle class="map-dot" cx="380" cy="130" r="16" fill="rgba(230,50,50,0.2)" stroke="#e63232" stroke-width="1.5"
+            data-state="Borno" data-region="North-East" data-victims="300 Chibok girls + ongoing" data-incidents="Chibok abduction + Boko Haram" onclick="highlightState('borno')"/>
+          <circle cx="380" cy="130" r="6" fill="#e63232" opacity="0.9" style="pointer-events:none"/>
+          <text x="380" y="153" font-family="'IBM Plex Mono',monospace" font-size="8" fill="#e63232" text-anchor="middle">BORNO</text>
+
+          <!-- Oyo - SW (FEATURED) -->
+          <circle class="map-dot" cx="155" cy="310" r="17" fill="rgba(245,158,11,0.25)" stroke="#f59e0b" stroke-width="2"
+            data-state="Oyo" data-region="South-West" data-victims="~75 (45 pupils + teachers)" data-incidents="Oriire LGA school attack — 3 schools" onclick="highlightState('oyo')"/>
+          <circle cx="155" cy="310" r="7" fill="#f59e0b" opacity="0.9" style="pointer-events:none"/>
+          <!-- Pulsing ring for Oyo -->
+          <circle cx="155" cy="310" r="17" fill="none" stroke="#f59e0b" stroke-width="1" opacity="0.5">
+            <animate attributeName="r" values="17;28;17" dur="2s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.5;0;0.5" dur="2s" repeatCount="indefinite"/>
+          </circle>
+          <text x="155" y="336" font-family="'IBM Plex Mono',monospace" font-size="8" fill="#f59e0b" text-anchor="middle">OYO</text>
+
+          <!-- Ondo - SW (church kidnapping) -->
+          <circle class="map-dot" cx="215" cy="330" r="11" fill="rgba(192,132,252,0.2)" stroke="#c084fc" stroke-width="1.5"
+            data-state="Ondo" data-region="South-West" data-victims="6 worshippers" data-incidents="Celestial Church of Christ Owo Feb 2025" onclick="highlightState('ondo')"/>
+          <circle cx="215" cy="330" r="5" fill="#c084fc" opacity="0.9" style="pointer-events:none"/>
+          <text x="215" y="350" font-family="'IBM Plex Mono',monospace" font-size="8" fill="#c084fc" text-anchor="middle">ONDO</text>
+
+          <!-- Scale bar -->
+          <line x1="60" y1="430" x2="160" y2="430" stroke="#444" stroke-width="1"/>
+          <line x1="60" y1="425" x2="60" y2="435" stroke="#444" stroke-width="1"/>
+          <line x1="160" y1="425" x2="160" y2="435" stroke="#444" stroke-width="1"/>
+          <text x="110" y="445" font-family="'IBM Plex Mono',monospace" font-size="8" fill="#444" text-anchor="middle">~400 km</text>
+
+          <!-- Legend -->
+          <rect x="330" y="390" width="100" height="65" fill="#111" stroke="#2a2a2a" stroke-width="1" rx="2"/>
+          <circle cx="345" cy="407" r="5" fill="#e63232" opacity="0.9"/>
+          <text x="354" y="411" font-family="'IBM Plex Mono',monospace" font-size="8" fill="#aaa">High Severity</text>
+          <circle cx="345" cy="423" r="5" fill="#f59e0b" opacity="0.9"/>
+          <text x="354" y="427" font-family="'IBM Plex Mono',monospace" font-size="8" fill="#aaa">Medium</text>
+          <circle cx="345" cy="439" r="5" fill="#c084fc" opacity="0.9"/>
+          <text x="354" y="443" font-family="'IBM Plex Mono',monospace" font-size="8" fill="#aaa">Religious</text>
+          <text x="380" y="455" font-family="'IBM Plex Mono',monospace" font-size="7" fill="#444">● = Click for details</text>
+        </svg>
+      </div>
+
+      <!-- Geo panel -->
+      <div class="map-panel">
+        <div class="map-panel-title">▸ States Affected — Click to filter</div>
+
+        <div class="geo-item" id="geo-all" onclick="geoFilter('all')" style="border-color:var(--amber);background:var(--amber-dim)">
+          <div class="geo-state">ALL STATES</div>
+          <div class="geo-region">Nationwide Overview</div>
+          <div class="geo-count">12 documented</div>
+        </div>
+
+        <div class="geo-item" id="geo-oyo" onclick="geoFilter('oyo')">
+          <div class="geo-state">OYO STATE ★</div>
+          <div class="geo-region">South-West · Oriire LGA, Ogbomoso</div>
+          <div class="geo-count">3 schools hit</div>
+          <div class="geo-victims">~75 abducted · 1 teacher killed</div>
+        </div>
+
+        <div class="geo-item" id="geo-zamfara" onclick="geoFilter('zamfara')">
+          <div class="geo-state">ZAMFARA</div>
+          <div class="geo-region">North-West · Highest in Nigeria</div>
+          <div class="geo-count">1,203 victims</div>
+          <div class="geo-victims">Banditry-driven mass abductions</div>
+        </div>
+
+        <div class="geo-item" id="geo-kaduna" onclick="geoFilter('kaduna')">
+          <div class="geo-state">KADUNA</div>
+          <div class="geo-region">North-West · Kuriga, Kajuru, Churches</div>
+          <div class="geo-count">3 incidents</div>
+          <div class="geo-victims">300+ students · 87+ community · 163 Christians</div>
+        </div>
+
+        <div class="geo-item" id="geo-niger" onclick="geoFilter('niger')">
+          <div class="geo-state">NIGER STATE</div>
+          <div class="geo-region">North-Central · Papiri</div>
+          <div class="geo-count">1 major incident</div>
+          <div class="geo-victims">315 abducted (St. Mary's Schools)</div>
+        </div>
+
+        <div class="geo-item" id="geo-kebbi" onclick="geoFilter('kebbi')">
+          <div class="geo-state">KEBBI</div>
+          <div class="geo-region">North-West · Maga</div>
+          <div class="geo-count">1 school attack</div>
+          <div class="geo-victims">25 girls · VP shot dead</div>
+        </div>
+
+        <div class="geo-item" id="geo-borno" onclick="geoFilter('borno')">
+          <div class="geo-state">BORNO</div>
+          <div class="geo-region">North-East · Chibok</div>
+          <div class="geo-count">Ongoing since 2014</div>
+          <div class="geo-victims">1,400+ students total</div>
+        </div>
+
+        <div class="geo-item" id="geo-kogi" onclick="geoFilter('kogi')">
+          <div class="geo-state">KOGI</div>
+          <div class="geo-region">North-Central</div>
+          <div class="geo-count">1 incident</div>
+          <div class="geo-victims">Pastor &amp; wife abducted</div>
+        </div>
+
+        <div class="geo-item" id="geo-ondo" onclick="geoFilter('ondo')">
+          <div class="geo-state">ONDO</div>
+          <div class="geo-region">South-West · Owo</div>
+          <div class="geo-count">1 incident</div>
+          <div class="geo-victims">6 church worshippers</div>
+        </div>
+
+        <div class="geo-item" id="geo-sokoto" onclick="geoFilter('sokoto')">
+          <div class="geo-state">SOKOTO</div>
+          <div class="geo-region">North-West</div>
+          <div class="geo-count">1 incident</div>
+          <div class="geo-victims">Wedding party abducted</div>
+        </div>
+
+      <div class="geo-item" id="geo-imo" onclick="geoFilter('imo')">
+          <div class="geo-state">IMO STATE</div>
+          <div class="geo-region">South-East · Oguta LGA</div>
+          <div class="geo-count">1 incident</div>
+          <div class="geo-victims">Priest kidnapped on highway</div>
+        </div>
+
+        <div class="geo-item" id="geo-edo" onclick="geoFilter('edo')">
+          <div class="geo-state">EDO STATE</div>
+          <div class="geo-region">South-South · Auchi Diocese</div>
+          <div class="geo-count">2 incidents</div>
+          <div class="geo-victims">3 seminarians + 2 clergy · 2 murdered</div>
+        </div>
+
+        <div class="geo-item" id="geo-kwara" onclick="geoFilter('kwara')">
+          <div class="geo-state">KWARA</div>
+          <div class="geo-region">North-Central · Isapa, Oreke-Okeigbo</div>
+          <div class="geo-count">3 incidents</div>
+          <div class="geo-victims">160+ killed · dozens abducted · mining attack</div>
+        </div>
+          <div class="geo-state">KATSINA</div>
+          <div class="geo-region">North-West · Most incidents</div>
+          <div class="geo-count">131 incidents</div>
+          <div class="geo-victims">Highest incident count nationally</div>
+        </div>
+
+        <div class="geo-item" id="geo-nationwide" onclick="geoFilter('nationwide')">
+          <div class="geo-state">NATIONWIDE</div>
+          <div class="geo-region">Multiple States — April 2025</div>
+          <div class="geo-count">278 kidnappings</div>
+          <div class="geo-victims">570 killings in one month (NHRC)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- TYPE FILTER + INCIDENTS -->
+  <div class="filter-bar">
+    <span class="filter-label">Type:</span>
+    <button class="filter-btn active" onclick="typeFilter('all',this)">All</button>
+    <button class="filter-btn" onclick="typeFilter('school',this)">Schools</button>
+    <button class="filter-btn" onclick="typeFilter('community',this)">Communities</button>
+    <button class="filter-btn" onclick="typeFilter('farmer',this)">Farmers</button>
+    <button class="filter-btn" onclick="typeFilter('religious',this)">Religious</button>
+    <button class="filter-btn" onclick="typeFilter('mixed',this)">Nationwide</button>
+    <input class="search-input" type="text" id="search-box" placeholder="Search location..." oninput="applyFilters()">
+  </div>
+
+  <div class="section-header">
+    <div class="section-title">DOCUMENTED INCIDENTS</div>
+    <div class="section-count" id="card-count">18 records</div>
+  </div>
+
+  <div class="incident-grid" id="incident-grid">
+
+    <!-- OYO -->
+    <div class="incident-card featured" data-type="school" data-geo="oyo" data-sortdate="2025-06-01">
+            <div class="card-id">#NGR-001</div>
+      <div class="card-top"><div class="card-date">2025 — Oyo State</div><div class="card-type type-school">School Attack</div></div>
+      <div class="card-location">Oriire LGA <span>/ Oyo State</span></div>
+      <div class="card-desc">Armed terrorists on motorcycles attacked three schools in the Ahoro-Esinle/Yawota axis of Ogbomoso at ~8am. Over 45 pupils and 30 teachers abducted. One teacher, Mr Michael Oyedokun, was killed. Kidnappers spoke Yoruba, Hausa, and Pidgin English and fled into Old Oyo National Park forest.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Victims</span><span class="meta-val">~75</span></div>
+        <div class="meta-item"><span class="meta-key">Killed</span><span class="meta-val">1+</span></div>
+        <div class="meta-item"><span class="meta-key">Status</span><span class="meta-val status-active">Ongoing</span></div>
+        <div class="meta-item"><span class="meta-key">Suspects</span><span class="meta-val">6 Arrested</span></div>
+      </div>
+      <a class="card-source" href="https://punchng.com" target="_blank">The Punch / Guardian Nigeria</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">▶ Government Response</button>
+      <div class="resp-panel resp-partial">
+        <div class="resp-panel-tag tag-military">State + Federal Response</div>
+        <div class="resp-panel-text">Oyo State Governor Seyi Makinde confirmed the killing of a teacher after a video emerged. Six suspects — believed to be informants who guided kidnappers through forest routes — were arrested by a joint team of Nigerian Army, Police, Amotekun Corps, NSCDC, and Agro-Rangers. Security agencies surrounded forest escape routes near Old Oyo National Park. Federal President Tinubu publicly vowed action. However, the Oyo State Commissioner for Information accused bloggers of circulating misleading videos and attributed some of the panic to "fake news on social media."</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-partial">Joint security response deployed but victims not yet fully recovered. Government partly downplayed the crisis publicly.</span></div>
+      </div>
+    </div>
+
+    <!-- KEBBI -->
+    <div class="incident-card" data-type="school" data-geo="kebbi" data-sortdate="2025-11-18">
+            <div class="card-id">#NGR-002</div>
+      <div class="card-top"><div class="card-date">Nov 18, 2025</div><div class="card-type type-school">School Attack</div></div>
+      <div class="card-location">Maga, Kebbi <span>/ North-West</span></div>
+      <div class="card-desc">Unidentified armed men kidnapped 25 schoolgirls from Government Girls Comprehensive Secondary School. The school's vice principal was shot dead during the attack, another staff member was injured.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Victims</span><span class="meta-val">25 Girls</span></div>
+        <div class="meta-item"><span class="meta-key">Killed</span><span class="meta-val">1</span></div>
+        <div class="meta-item"><span class="meta-key">Status</span><span class="meta-val status-resolved">Rescued</span></div>
+      </div>
+      <a class="card-source" href="https://hrw.org" target="_blank">Human Rights Watch / Amnesty International</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">▶ Government Response</button>
+      <div class="resp-panel resp-positive">
+        <div class="resp-panel-tag tag-rescue">✓ Rescue Confirmed</div>
+        <div class="resp-panel-text">All 24 surviving schoolgirls were rescued by security forces. President Tinubu publicly commended the operation. However, Senate lawmakers revealed that intelligence about the looming attack had been available beforehand, and demanded punishment for the official who ordered troop withdrawal from the school prior to the kidnapping. The government was also criticised for negotiating with the bandits for the girls' release rather than mounting a direct rescue.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-positive">Rescue successful — but prior intelligence failure and troop withdrawal exposed serious accountability gaps.</span></div>
+      </div>
+    </div>
+
+    <!-- NIGER STATE -->
+    <div class="incident-card" data-type="school" data-geo="niger" data-sortdate="2025-11-21">
+            <div class="card-id">#NGR-003</div>
+      <div class="card-top"><div class="card-date">Nov 21, 2025</div><div class="card-type type-school">School Attack</div></div>
+      <div class="card-location">Papiri, Niger <span>/ North-Central</span></div>
+      <div class="card-desc">303 students and 12 teachers abducted from St. Mary's Catholic Primary and Secondary Schools. About 50 students escaped immediately. One of the largest single school kidnappings in Nigerian history.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Victims</span><span class="meta-val">315</span></div>
+        <div class="meta-item"><span class="meta-key">Type</span><span class="meta-val">Students &amp; Teachers</span></div>
+        <div class="meta-item"><span class="meta-key">Status</span><span class="meta-val status-unknown">Ongoing</span></div>
+      </div>
+      <a class="card-source" href="https://savethechildren.org" target="_blank">Save the Children / Al Jazeera</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">▶ Government Response</button>
+      <div class="resp-panel resp-partial">
+        <div class="resp-panel-tag tag-emergency">National Emergency Declared</div>
+        <div class="resp-panel-text">This attack — alongside the Kebbi kidnapping days earlier — directly triggered President Tinubu's November 26, 2025 Nationwide Security Emergency declaration, Nigeria's first-ever national-level declaration of this kind. Tinubu personally vowed to free the 265 remaining students and teachers. The Pope also called publicly for their release. Security forces were mobilised but as of reporting, the majority of victims had not been freed.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-partial">The scale of this attack forced a historic national emergency — but declaration came after the attack, not before. Most victims unaccounted for.</span></div>
+      </div>
+    </div>
+
+    <!-- KADUNA CHURCHES -->
+    <div class="incident-card" data-type="religious" data-geo="kaduna" data-sortdate="2026-01-18">
+            <div class="card-id">#NGR-004</div>
+      <div class="card-top"><div class="card-date">Jan 18, 2026</div><div class="card-type type-religious">Religious</div></div>
+      <div class="card-location">Kaduna State <span>/ North-West</span></div>
+      <div class="card-desc">Gunmen stormed two churches and abducted approximately 163 Christians during religious services in a coordinated assault targeting worshippers.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Victims</span><span class="meta-val">~163</span></div>
+        <div class="meta-item"><span class="meta-key">Target</span><span class="meta-val">Christians</span></div>
+        <div class="meta-item"><span class="meta-key">Status</span><span class="meta-val status-unknown">Unknown</span></div>
+      </div>
+      <a class="card-source" href="https://en.wikipedia.org/wiki/Kidnapping_in_Nigeria" target="_blank">Wikipedia / News Reports</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">▶ Government Response</button>
+      <div class="resp-panel resp-critical">
+        <div class="resp-panel-tag tag-failure">No Documented Response</div>
+        <div class="resp-panel-text">No specific government response to this incident has been publicly documented. The attack occurred in January 2026, after the November 2025 security emergency declaration — raising questions about whether the emergency measures had any preventive effect on church-targeting in Kaduna. Tinubu had previously urged mosques and churches in high-risk areas to proactively seek police protection, but no evidence of prior security cover at these churches has been reported.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-critical">No documented response. Attack occurred after national emergency was declared — exposing limits of the declaration's impact.</span></div>
+      </div>
+    </div>
+
+    <!-- ZAMFARA -->
+    <div class="incident-card" data-type="community" data-geo="zamfara" data-sortdate="2024-12-01">
+            <div class="card-id">#NGR-005</div>
+      <div class="card-top"><div class="card-date">Dec 2024</div><div class="card-type type-community">Community</div></div>
+      <div class="card-location">Zamfara State <span>/ North-West</span></div>
+      <div class="card-desc">Bandits abducted 71 people and killed 13 in a single month. Zamfara recorded the highest number of kidnapping victims nationally with 1,203 total victims, driven by entrenched banditry networks.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Abducted</span><span class="meta-val">71 (Dec alone)</span></div>
+        <div class="meta-item"><span class="meta-key">Killed</span><span class="meta-val">13</span></div>
+        <div class="meta-item"><span class="meta-key">Total 2024–25</span><span class="meta-val">1,203</span></div>
+      </div>
+      <a class="card-source" href="https://punchng.com" target="_blank">The Punch / NHRC Dashboard</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">▶ Government Response</button>
+      <div class="resp-panel resp-partial">
+        <div class="resp-panel-tag tag-military">Military Operations Ongoing</div>
+        <div class="resp-panel-text">Zamfara has been under sustained military and police operations for years without resolution. The state has the highest kidnapping victim count in Nigeria despite repeated security deployments. ISS Africa notes that poor detection and weak human intelligence have limited effectiveness. The November 2025 Security Emergency included deployment of DSS forest guards specifically to address bandit strongholds in states like Zamfara. A Nigerian bandit kingpin and 100 followers were killed by security forces in April 2025, but kidnappings continued.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-partial">Long-running military operations have not resolved the crisis. Zamfara remains the highest-victim state despite years of intervention.</span></div>
+      </div>
+    </div>
+
+    <!-- KOGI -->
+    <div class="incident-card" data-type="religious" data-geo="kogi" data-sortdate="2025-01-01">
+            <div class="card-id">#NGR-006</div>
+      <div class="card-top"><div class="card-date">2025</div><div class="card-type type-religious">Religious</div></div>
+      <div class="card-location">Kogi State <span>/ North-Central</span></div>
+      <div class="card-desc">A pastor and his wife were abducted by armed gunmen. Part of a growing pattern of targeted kidnapping of religious leaders across North-Central Nigeria.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Victims</span><span class="meta-val">2</span></div>
+        <div class="meta-item"><span class="meta-key">Target</span><span class="meta-val">Pastor &amp; Wife</span></div>
+        <div class="meta-item"><span class="meta-key">Status</span><span class="meta-val status-unknown">Unknown</span></div>
+      </div>
+      <a class="card-source" href="#" target="_blank">Nigeria Kidnapping Hotspot Report 2025</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">▶ Government Response</button>
+      <div class="resp-panel resp-critical">
+        <div class="resp-panel-tag tag-failure">No Documented Response</div>
+        <div class="resp-panel-text">No specific government response to this incident has been publicly documented. Individual kidnappings of religious figures rarely receive a dedicated government response in Nigeria unless they generate significant media pressure. President Tinubu's Nov 2025 emergency declaration broadly urged churches and mosques in high-risk areas to proactively seek security cover, but this was reactive guidance, not preventive action.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-critical">No documented specific response. Targeted kidnapping of pastors and religious figures remains largely unaddressed as a category.</span></div>
+      </div>
+    </div>
+
+    <!-- SOKOTO -->
+    <div class="incident-card" data-type="community" data-geo="sokoto" data-sortdate="2025-01-01">
+            <div class="card-id">#NGR-007</div>
+      <div class="card-top"><div class="card-date">2025</div><div class="card-type type-community">Community</div></div>
+      <div class="card-location">Sokoto State <span>/ North-West</span></div>
+      <div class="card-desc">A bride and her bridesmaids were kidnapped during a wedding celebration. The attack highlighted how no social occasion is safe from criminal targeting in the northwest.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Victims</span><span class="meta-val">Multiple</span></div>
+        <div class="meta-item"><span class="meta-key">Target</span><span class="meta-val">Wedding Party</span></div>
+        <div class="meta-item"><span class="meta-key">Status</span><span class="meta-val status-unknown">Unknown</span></div>
+      </div>
+      <a class="card-source" href="#" target="_blank">Nigeria Kidnapping Hotspot Report 2025</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">▶ Government Response</button>
+      <div class="resp-panel resp-critical">
+        <div class="resp-panel-tag tag-failure">No Documented Response</div>
+        <div class="resp-panel-text">No specific government response to this incident has been documented. Sokoto falls within the Northwest region covered by the Nov 2025 security emergency, but the abduction of a wedding party did not prompt any recorded dedicated response. This type of opportunistic community kidnapping — targeting civilians at social gatherings — represents a category of attack largely without a specific government counter-strategy.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-critical">No documented response. Civilian social events remain unprotected and vulnerable despite the security emergency.</span></div>
+      </div>
+    </div>
+
+    <!-- KURIGA KADUNA -->
+    <div class="incident-card" data-type="school" data-geo="kaduna" data-sortdate="2024-03-01">
+            <div class="card-id">#NGR-008</div>
+      <div class="card-top"><div class="card-date">Mar 2024</div><div class="card-type type-school">School Attack</div></div>
+      <div class="card-location">Kuriga, Kaduna <span>/ North-West</span></div>
+      <div class="card-desc">Over 300 students abducted by armed bandits from LEA Primary and Secondary School in Kuriga village. At least 137 schoolchildren were subsequently released, drawing nationwide and international condemnation.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Abducted</span><span class="meta-val">300+</span></div>
+        <div class="meta-item"><span class="meta-key">Released</span><span class="meta-val">137+</span></div>
+        <div class="meta-item"><span class="meta-key">Status</span><span class="meta-val status-partial">Partial Release</span></div>
+      </div>
+      <a class="card-source" href="https://fairplanet.org" target="_blank">FairPlanet Timeline / Al Jazeera</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">▶ Government Response</button>
+      <div class="resp-panel resp-partial">
+        <div class="resp-panel-tag tag-rescue">Partial Rescue</div>
+        <div class="resp-panel-text">At least 137 of the abducted schoolchildren were released, reportedly following negotiations. The International Crisis Group noted that the Kaduna State government's stated resolve not to pay ransoms has been inconsistently maintained. The attack drew widespread national and international condemnation. It was part of a broader pattern of school attacks in early 2024 — hundreds were abducted in various parts of northern Nigeria in February and March 2024 alone.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-partial">Partial rescue through negotiation. Full accountability for perpetrators not established. Pattern of attacks continued after this incident.</span></div>
+      </div>
+    </div>
+
+    <!-- CHIBOK BORNO -->
+    <div class="incident-card" data-type="school" data-geo="borno" data-sortdate="2014-04-14">
+            <div class="card-id">#NGR-009</div>
+      <div class="card-top"><div class="card-date">Ongoing since 2014</div><div class="card-type type-school">School Attack</div></div>
+      <div class="card-location">Chibok, Borno <span>/ North-East</span></div>
+      <div class="card-desc">The original Chibok abduction of ~300 schoolgirls by Boko Haram remains unresolved over a decade later. Since then, at least 1,400 additional students have been kidnapped from schools nationwide.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Original</span><span class="meta-val">~300 Girls</span></div>
+        <div class="meta-item"><span class="meta-key">Total Since</span><span class="meta-val">1,400+</span></div>
+        <div class="meta-item"><span class="meta-key">Status</span><span class="meta-val status-active">Unresolved</span></div>
+      </div>
+      <a class="card-source" href="https://ohchr.org" target="_blank">OHCHR / UN Committee</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">▶ Government Response</button>
+      <div class="resp-panel resp-partial">
+        <div class="resp-panel-tag tag-intl">International + Domestic</div>
+        <div class="resp-panel-text">The UK deployed Operation Turus (2014–2024) — military specialists, satellite imagery, and RAF reconnaissance aircraft. The UN Committee on the Elimination of Discrimination Against Women found grave and systematic violations still persist over a decade later. Five suspects were charged in court in August 2025 under Nigeria's anti-terrorism law — three years after arrest. Many Chibok girls remain missing. The case has become a symbol of government failure on the kidnapping crisis globally.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-critical">Over a decade of international and domestic response has not resolved the crisis. Many girls still missing. Prosecution only began in 2025.</span></div>
+      </div>
+    </div>
+
+    <!-- KAJURU KADUNA -->
+    <div class="incident-card" data-type="community" data-geo="kaduna" data-sortdate="2024-03-18">
+            <div class="card-id">#NGR-010</div>
+      <div class="card-top"><div class="card-date">Mar 18, 2024</div><div class="card-type type-community">Community</div></div>
+      <div class="card-location">Kajuru, Kaduna <span>/ North-West</span></div>
+      <div class="card-desc">Over 87 people kidnapped in the Kajuru community. Part of escalating bandit violence targeting farming communities in Kaduna State.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Abducted</span><span class="meta-val">87+</span></div>
+        <div class="meta-item"><span class="meta-key">Target</span><span class="meta-val">Community</span></div>
+        <div class="meta-item"><span class="meta-key">Status</span><span class="meta-val status-unknown">Unknown</span></div>
+      </div>
+      <a class="card-source" href="https://hrw.org" target="_blank">Human Rights Watch</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">▶ Government Response</button>
+      <div class="resp-panel resp-critical">
+        <div class="resp-panel-tag tag-failure">No Documented Specific Response</div>
+        <div class="resp-panel-text">No specific government response to this community-level incident has been documented. Kaduna State has experienced repeated large-scale bandit attacks on farming communities with no sustained resolution. Human Rights Watch documented the attack but no specific arrests or rescue operations for this incident were reported. The broader Kaduna security response has included military deployments, but community-level attacks continue at high frequency.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-critical">No documented specific response. Farming communities in Kaduna remain highly vulnerable despite ongoing military presence in the state.</span></div>
+      </div>
+    </div>
+
+    <!-- ONDO -->
+    <div class="incident-card" data-type="religious" data-geo="ondo" data-sortdate="2025-02-01">
+            <div class="card-id">#NGR-011</div>
+      <div class="card-top"><div class="card-date">Feb 2025</div><div class="card-type type-religious">Religious</div></div>
+      <div class="card-location">Owo, Ondo <span>/ South-West</span></div>
+      <div class="card-desc">Gunmen invaded the Celestial Church of Christ in Owo and kidnapped six worshippers. Owo is a region previously considered relatively safe, signaling spread of insecurity into the South-West.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Victims</span><span class="meta-val">6</span></div>
+        <div class="meta-item"><span class="meta-key">Target</span><span class="meta-val">Church</span></div>
+        <div class="meta-item"><span class="meta-key">Status</span><span class="meta-val status-unknown">Unknown</span></div>
+      </div>
+      <a class="card-source" href="#" target="_blank">The Punch Editorial</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">▶ Government Response</button>
+      <div class="resp-panel resp-critical">
+        <div class="resp-panel-tag tag-failure">No Documented Response</div>
+        <div class="resp-panel-text">No specific government response to this incident has been documented. The attack is significant because it occurred in the South-West — a region previously considered relatively safe from the kidnapping wave affecting the North. The Punch editorial noted it as a warning sign of a "regional contagion," but no specific state or federal security deployment in response to this incident was reported.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-critical">No documented response. Attack signals dangerous southward spread of kidnapping operations into previously safer regions.</span></div>
+      </div>
+    </div>
+
+    <!-- NATIONWIDE APRIL 2025 -->
+    <div class="incident-card" data-type="mixed" data-geo="nationwide" data-sortdate="2025-04-01">
+            <div class="card-id">#NGR-012</div>
+      <div class="card-top"><div class="card-date">April 2025</div><div class="card-type type-mixed">Nationwide</div></div>
+      <div class="card-location">Nationwide <span>/ Multiple States</span></div>
+      <div class="card-desc">The NHRC documented 278 kidnappings and 570 killings in April 2025 alone. Issued an urgent call for independent investigation and prosecution of perpetrators across affected states.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Kidnappings</span><span class="meta-val">278</span></div>
+        <div class="meta-item"><span class="meta-key">Killings</span><span class="meta-val">570</span></div>
+        <div class="meta-item"><span class="meta-key">Period</span><span class="meta-val">1 Month</span></div>
+      </div>
+      <a class="card-source" href="https://nhrc.gov.ng" target="_blank">National Human Rights Commission</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">▶ Government Response</button>
+      <div class="resp-panel resp-partial">
+        <div class="resp-panel-tag tag-policy">NHRC Urgent Call Issued</div>
+        <div class="resp-panel-text">The National Human Rights Commission issued an urgent call for independent, impartial investigations and prosecution of those responsible. The NHRC Observatory dashboard continued tracking violations monthly. However, no specific federal executive action was documented in direct response to the April 2025 figures. The November 2025 Security Emergency was the first major executive action, coming seven months after this data spike was recorded and published.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-partial">NHRC documented and flagged the crisis. Federal executive response came 7 months later. Accountability gap between documentation and action remains large.</span></div>
+      </div>
+    </div>
+
+    <!-- EDO STATE — SEMINARY JULY 2025 -->
+    <div class="incident-card" data-type="religious" data-geo="edo" data-sortdate="2025-07-10">
+            <div class="card-id">#NGR-013</div>
+      <div class="card-top"><div class="card-date">Jul 10, 2025</div><div class="card-type type-religious">Religious</div></div>
+      <div class="card-location">Ivhianokpodi, Edo <span>/ South-South</span></div>
+      <div class="card-desc">Three seminarians were kidnapped and a security officer killed in an armed night attack on the Immaculate Conception Minor Seminary in Ivhianokpodi, Edo State. The attack occurred shortly after 9pm. A Nigerian Civil Defense Corps officer, Christopher Aweneghieme, was killed during the assault.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Victims</span><span class="meta-val">3 Seminarians</span></div>
+        <div class="meta-item"><span class="meta-key">Killed</span><span class="meta-val">1 (Guard)</span></div>
+        <div class="meta-item"><span class="meta-key">Status</span><span class="meta-val status-unknown">Unknown</span></div>
+      </div>
+      <a class="card-source" href="https://www.vaticannews.va" target="_blank">Vatican News / Fides Agency</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">▶ Government Response</button>
+      <div class="resp-panel resp-critical">
+        <div class="resp-panel-tag tag-failure">No Documented Response</div>
+        <div class="resp-panel-text">No specific government response to this seminary attack has been documented. It is the second major attack on the Diocese of Auchi in Edo State in 2025, following the March 3 attack on St. Peter's Catholic Church. The Diocese of Auchi's Director of Communication described Edo North as a place where "kidnappers come in at will and at regular intervals." Nigeria accounts for over 80% of all worldwide cases of murder, kidnapping, or unjust arrest of Catholic clergy in 2025 according to Aid to the Church in Need.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-critical">No documented response. Repeated attacks on same diocese signal a total security vacuum in Edo North.</span></div>
+      </div>
+    </div>
+
+    <!-- EDO STATE — PRIEST KIDNAPPING MARCH 2025 -->
+    <div class="incident-card" data-type="religious" data-geo="edo" data-sortdate="2025-03-03">
+            <div class="card-id">#NGR-014</div>
+      <div class="card-top"><div class="card-date">Mar 3–5, 2025</div><div class="card-type type-religious">Religious</div></div>
+      <div class="card-location">Auchi Diocese, Edo <span>/ South-South</span></div>
+      <div class="card-desc">Fr. Philip Ekweli and seminarian Andrew Peter were kidnapped from St. Peter's Catholic Church rectory in Etsako East LGA when armed gunmen destroyed the doors and dragged them into the forest. Andrew Peter (21) was murdered. Fr. Ekweli was released after 10 days. One day later, Fr. Sylvester Okechukwu was kidnapped from his home in Kaduna State and found murdered on Ash Wednesday.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Abducted</span><span class="meta-val">2</span></div>
+        <div class="meta-item"><span class="meta-key">Murdered</span><span class="meta-val">2 (incl. seminarian)</span></div>
+        <div class="meta-item"><span class="meta-key">Status</span><span class="meta-val status-partial">1 Released</span></div>
+      </div>
+      <a class="card-source" href="https://www.catholicnewsagency.com" target="_blank">Catholic News Agency / Crux Now</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">▶ Government Response</button>
+      <div class="resp-panel resp-partial">
+        <div class="resp-panel-tag tag-military">Joint Rescue Attempted</div>
+        <div class="resp-panel-text">Police confirmed a joint search and rescue operation involving the 195th Battalion of the Nigerian Army, police officers, vigilantes, and local hunters. Fr. Ekweli was eventually released after 10 days, and Edo State government was credited with "sincere efforts" by the diocese — but seminarian Andrew Peter was found murdered. Between 2015 and 2025, 145 Catholic priests were kidnapped in Nigeria with 11 killed. Q1 2025 was described as the worst period for clergy kidnappings since 2022.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-partial">Rescue operation deployed but one victim murdered. Scale of clergy targeting — 145 priests over 10 years — shows no systemic prevention strategy.</span></div>
+      </div>
+    </div>
+
+    <!-- KWARA STATE — FARMING VILLAGE NOV 2025 -->
+    <div class="incident-card" data-type="farmer" data-geo="kwara" data-sortdate="2025-11-25">
+            <div class="card-id">#NGR-015</div>
+      <div class="card-top"><div class="card-date">Nov 25, 2025</div><div class="card-type type-farmer">Farmers</div></div>
+      <div class="card-location">Isapa Village, Kwara <span>/ North-Central</span></div>
+      <div class="card-desc">Gunmen — believed to be herders — attacked the farming village of Isapa in a late-night raid, firing wildly and kidnapping 10 women and children from local farming families. One woman managed to escape. Security forces and community hunters launched a pursuit. The attack occurred the same week as the Niger State school mass abduction.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Victims</span><span class="meta-val">10</span></div>
+        <div class="meta-item"><span class="meta-key">Target</span><span class="meta-val">Women &amp; Children</span></div>
+        <div class="meta-item"><span class="meta-key">Status</span><span class="meta-val status-unknown">Unknown</span></div>
+      </div>
+      <a class="card-source" href="https://www.newsonair.gov.in" target="_blank">NewsOnAir / AP</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">▶ Government Response</button>
+      <div class="resp-panel resp-partial">
+        <div class="resp-panel-tag tag-rescue">Community Pursuit Launched</div>
+        <div class="resp-panel-text">Security forces and community hunters launched a pursuit of the attackers. The 38 worshippers kidnapped in a separate Kwara State attack during the same week were successfully rescued, suggesting some security capacity was present. However, the broader farming community attacks in Kwara — part of escalating farmer-herder violence — have continued with no long-term resolution. The UN urged Nigerian authorities to act swiftly following this wave of attacks.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-partial">Pursuit launched but outcome unknown. Farmer-herder conflict driving attacks remains structurally unaddressed.</span></div>
+      </div>
+    </div>
+
+    <!-- KWARA STATE — FEB 2026 VILLAGE MASSACRE -->
+    <div class="incident-card" data-type="community" data-geo="kwara" data-sortdate="2026-02-03">
+            <div class="card-id">#NGR-016</div>
+      <div class="card-top"><div class="card-date">Feb 3, 2026</div><div class="card-type type-community">Community Attack</div></div>
+      <div class="card-location">Kwara State <span>/ North-Central</span></div>
+      <div class="card-desc">Armed gunmen attacked two neighboring Muslim-majority villages, killing over 160 people and abducting dozens. One of the deadliest single attacks in recent Nigerian history, occurring just days after 160+ worshippers were abducted in Kaduna State, signaling a sharp January–February 2026 escalation.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Killed</span><span class="meta-val">160+</span></div>
+        <div class="meta-item"><span class="meta-key">Abducted</span><span class="meta-val">Dozens</span></div>
+        <div class="meta-item"><span class="meta-key">Status</span><span class="meta-val status-unknown">Unknown</span></div>
+      </div>
+      <a class="card-source" href="https://www.globalr2p.org/countries/nigeria/" target="_blank">Global Centre R2P / Reuters</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">▶ Government Response</button>
+      <div class="resp-panel resp-critical">
+        <div class="resp-panel-tag tag-failure">No Documented Specific Response</div>
+        <div class="resp-panel-text">No specific government response to this incident has been publicly documented. The attack occurred just over two months after Tinubu's November 2025 nationwide security emergency declaration, and just weeks after the January 2026 church abductions in Kaduna — strongly suggesting the emergency measures had no deterrent effect in Kwara State. The Global Centre for the Responsibility to Protect flagged the attacks as part of a sharp 2026 escalation across northern Nigeria.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-critical">No documented response. Attack of this magnitude occurring after a national emergency declaration represents a serious governance failure.</span></div>
+      </div>
+    </div>
+
+    <!-- KWARA — MINING SITE JUNE 2025 -->
+    <div class="incident-card" data-type="community" data-geo="kwara" data-sortdate="2025-06-04">
+            <div class="card-id">#NGR-017</div>
+      <div class="card-top"><div class="card-date">Jun 4, 2025</div><div class="card-type type-community">Worker Abduction</div></div>
+      <div class="card-location">Oreke-Okeigbo, Kwara <span>/ North-Central</span></div>
+      <div class="card-desc">Islamist militants attacked a marble stone mining site at Oreke-Oke, killing two Nigerian Mobile Police officers (ASP Haruna Watsai and Inspector Tukur Ogah) and kidnapping two workers — a Nigerian national, David Adenaiye, and a Chinese investor, Sam Xie Wie. Kidnappers demanded ₦1 billion ransom. Both were still in captivity as of July 2025.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Abducted</span><span class="meta-val">2 (incl. Chinese national)</span></div>
+        <div class="meta-item"><span class="meta-key">Killed</span><span class="meta-val">2 Police</span></div>
+        <div class="meta-item"><span class="meta-key">Ransom</span><span class="meta-val">₦1 Billion demanded</span></div>
+      </div>
+      <a class="card-source" href="https://en.wikipedia.org/wiki/2025_Oreke-Okeigbo_attack" target="_blank">Wikipedia / Nigerian News Reports</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">▶ Government Response</button>
+      <div class="resp-panel resp-critical">
+        <div class="resp-panel-tag tag-failure">No Rescue Documented</div>
+        <div class="resp-panel-text">No rescue or documented government response was confirmed as of July 2025. The involvement of a Chinese national raised diplomatic stakes — at least 10 Chinese nationals were kidnapped in Nigeria since the start of 2024 according to SBM Intelligence. Despite two police officers being killed in the attack, no prosecution or rescue operation outcome has been reported. The incident highlights growing risk to foreign workers and investors operating in Nigeria's extractive industries.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-critical">No rescue documented. Two police killed, foreign national abducted — no confirmed government action despite international dimensions.</span></div>
+      </div>
+    </div>
+
+    <!-- IMO STATE — PRIEST HIGHWAY MARCH 2025 -->
+    <div class="incident-card" data-type="religious" data-geo="imo" data-sortdate="2025-03-23">
+            <div class="card-id">#NGR-018</div>
+      <div class="card-top"><div class="card-date">Mar 23, 2025</div><div class="card-type type-religious">Religious</div></div>
+      <div class="card-location">Oguta LGA, Imo State <span>/ South-East</span></div>
+      <div class="card-desc">Fr. John Ubaechu was kidnapped on a Sunday evening along Ejemekwuru road in Oguta Local Government Area of Imo State while driving. The kidnapping occurred the same day that Fr. Stephen Echezona was successfully rescued by a joint security team after being abducted at a petrol station in Anambra State.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Victims</span><span class="meta-val">1 Priest</span></div>
+        <div class="meta-item"><span class="meta-key">Location</span><span class="meta-val">Highway ambush</span></div>
+        <div class="meta-item"><span class="meta-key">Status</span><span class="meta-val status-unknown">Unknown</span></div>
+      </div>
+      <a class="card-source" href="https://www.catholicworldreport.com" target="_blank">Catholic World Report</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">▶ Government Response</button>
+      <div class="resp-panel resp-partial">
+        <div class="resp-panel-tag tag-rescue">Parallel Rescue Same Day</div>
+        <div class="resp-panel-text">On the same day as this kidnapping, a joint security team of police, army, civil defense, and vigilantes successfully rescued Fr. Stephen Echezona who had been kidnapped at a petrol station in Anambra State — demonstrating that rescue capacity exists. However, no documented response specifically for Fr. Ubaechu's case has been reported. Highway ambushes targeting clergy in the South-East have been rising, with Owerri recording the highest number of priest kidnappings (47) in Nigeria between 2015 and 2025.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-partial">Joint forces can rescue when mobilised — but reactive, not preventive. South-East highway kidnappings are escalating with no dedicated strategy.</span></div>
+      </div>
+    </div>
+
+
+    <!-- OYO STATE — MAY 2026 SCHOOL ATTACK -->
+    <div class="incident-card featured" data-type="school" data-geo="oyo" data-sortdate="2026-05-18">
+      <div class="card-id">#NGR-019</div>
+      <div class="card-top"><div class="card-date">May 18, 2026</div><div class="card-type type-school">School Attack</div></div>
+      <div class="card-location">Oyo State <span>/ South-West</span></div>
+      <div class="card-desc">Armed attackers stormed a school community in Oyo State, abducting 39 pupils in a deadly raid. Witnesses described scenes of panic as children fled amid gunshots. One teacher was killed during the assault after reportedly trying to shield students from attackers. Emergency response teams and security agencies launched search operations immediately following the attack.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Abducted</span><span class="meta-val">39 Pupils</span></div>
+        <div class="meta-item"><span class="meta-key">Killed</span><span class="meta-val">1 Teacher</span></div>
+        <div class="meta-item"><span class="meta-key">Status</span><span class="meta-val status-active">Ongoing</span></div>
+      </div>
+      <a class="card-source" href="https://brusselsmorning.com/nigeria-kidnapping-crisis-2026/98171/" target="_blank">Brussels Morning / Nigerian authorities</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">&#9658; Government Response</button>
+      <div class="resp-panel resp-partial">
+        <div class="resp-panel-tag tag-military">Search Operation Launched</div>
+        <div class="resp-panel-text">Emergency response teams and security agencies launched search operations following the attack. This is the second major school attack in Oyo State — the earlier 2025 Oriire LGA attack on three schools resulted in 6 suspect arrests but victims were not fully recovered. The May 2026 attack signals that despite prior operations and the November 2025 national security emergency, Oyo schools remain dangerously vulnerable to organized armed groups.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-partial">Search operation launched but victims unrecovered. Second major Oyo school attack in under a year — prior emergency measures had no deterrent effect.</span></div>
+      </div>
+    </div>
+
+    <!-- KOGI STATE — ORPHANAGE APRIL 2026 -->
+    <div class="incident-card" data-type="community" data-geo="kogi" data-sortdate="2026-04-27">
+      <div class="card-id">#NGR-020</div>
+      <div class="card-top"><div class="card-date">Apr 27, 2026</div><div class="card-type type-community">Orphanage Attack</div></div>
+      <div class="card-location">Lokoja, Kogi <span>/ North-Central</span></div>
+      <div class="card-desc">Gunmen raided the Dahallukitab Group of Schools — an orphanage facility in an isolated area of Lokoja — and kidnapped at least 23 children late on a Sunday night. Kogi State Information Commissioner Kingsley Fanwo confirmed the attack. The facility was described as unregistered and located in an area with limited security cover, making it an easy target for organized criminal gangs.</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Abducted</span><span class="meta-val">23 Children</span></div>
+        <div class="meta-item"><span class="meta-key">Target</span><span class="meta-val">Orphanage</span></div>
+        <div class="meta-item"><span class="meta-key">Status</span><span class="meta-val status-unknown">Unknown</span></div>
+      </div>
+      <a class="card-source" href="https://www.aljazeera.com/news/2026/4/27/gunmen-kidnap-23-pupils-from-nigerian-orphanage" target="_blank">Al Jazeera / Kogi State Government</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">&#9658; Government Response</button>
+      <div class="resp-panel resp-critical">
+        <div class="resp-panel-tag tag-failure">No Rescue Documented</div>
+        <div class="resp-panel-text">Kogi State Information Commissioner confirmed the attack but no rescue operation outcome has been reported. The orphanage was unregistered and located in an isolated area — raising questions about why unprotected child facilities in high-risk zones are operating without security monitoring. This attack on orphaned children, coming five months after Nigeria's nationwide security emergency, highlights the continued absence of protection for the most vulnerable communities.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-critical">No rescue documented. 23 orphaned children taken with no confirmed government response — one of the most alarming incidents of 2026.</span></div>
+      </div>
+    </div>
+
+    <!-- NBS RANSOM ECONOMY — MAY 2026 STAT UPDATE -->
+    <div class="incident-card" data-type="mixed" data-geo="nationwide" data-sortdate="2026-05-25">
+      <div class="card-id">#NGR-021</div>
+      <div class="card-top"><div class="card-date">May 25, 2026</div><div class="card-type type-mixed">Nationwide Data</div></div>
+      <div class="card-location">Nationwide <span>/ NBS Report</span></div>
+      <div class="card-desc">The National Bureau of Statistics revealed that an estimated 2.2 million Nigerians were kidnapped between May 2023 and April 2024, with families paying a staggering ₦2.23 trillion (approx. $1.4B USD) in ransoms. Rural communities bore the heaviest burden with over 1.66 million incidents. The North-West alone recorded over 1.4 million cases and over ₦1 trillion in ransom payments. Experts linked the crisis to zero prosecution, judicial delays, and poor police capacity allowing criminal gangs to "industrialize violence."</div>
+      <div class="card-meta">
+        <div class="meta-item"><span class="meta-key">Total Kidnapped</span><span class="meta-val">2.2M (2023–24)</span></div>
+        <div class="meta-item"><span class="meta-key">Ransom Paid</span><span class="meta-val">₦2.23 Trillion</span></div>
+        <div class="meta-item"><span class="meta-key">Source</span><span class="meta-val">NBS / May 2026</span></div>
+      </div>
+      <a class="card-source" href="https://www.newdawnngr.com/2026/05/25/revealednigerias-kidnapping-economy-hits-n2-23-trillion2-235-kidnapped-between-2023-2024/" target="_blank">New Dawn Nigeria / NBS Report</a>
+      <button class="resp-toggle" onclick="toggleResp(this)">&#9658; Government Response</button>
+      <div class="resp-panel resp-critical">
+        <div class="resp-panel-tag tag-failure">No Prosecution Strategy</div>
+        <div class="resp-panel-text">Experts cited in the NBS report directly attributed the scale of the crisis to "zero prosecution" — decades of weak judicial enforcement, compromised investigations, and poor police capacity. Despite the November 2025 national emergency, no comprehensive prosecution strategy for kidnapping has been announced. The ₦2.23 trillion ransom figure shows kidnapping has become a self-sustaining criminal economy. The government's focus has been on rescue operations rather than dismantling the financial infrastructure that funds kidnapping networks.</div>
+        <div class="resp-verdict"><span class="verdict-label">Assessment:</span><span class="verdict-critical">2.2 million victims in one year. Zero prosecution strategy. Kidnapping has become an industrialized criminal economy with no serious government counter-financing response.</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Sources -->
+  <div class="section-header"><div class="section-title">DATA SOURCES</div></div>
+  <div class="sources-grid">
+    <div class="source-card"><div class="source-icon">🏛️</div><div><div class="source-name">National Human Rights Commission (NHRC)</div><div class="source-desc">Official Nigerian body tracking killings and kidnappings monthly via the NHRC Observatory dashboard.</div></div></div>
+    <div class="source-card"><div class="source-icon">🔍</div><div><div class="source-name">SBM Intelligence</div><div class="source-desc">Nigerian research firm documenting kidnapping incidents, ransom payments, and geographic distribution.</div></div></div>
+    <div class="source-card"><div class="source-icon">🌍</div><div><div class="source-name">Human Rights Watch</div><div class="source-desc">International human rights organization documenting school kidnappings and armed group abuses.</div></div></div>
+    <div class="source-card"><div class="source-icon">🇳🇬</div><div><div class="source-name">National Bureau of Statistics (NBS)</div><div class="source-desc">Published Crime Experience and Security Perception Survey 2024 documenting 2.2M abductions.</div></div></div>
+    <div class="source-card"><div class="source-icon">🧒</div><div><div class="source-name">Save the Children</div><div class="source-desc">Documented 10+ school kidnappings in under 2 years affecting ~670 children.</div></div></div>
+    <div class="source-card"><div class="source-icon">🇺🇳</div><div><div class="source-name">UN OHCHR</div><div class="source-desc">Investigated the Chibok abduction and ongoing systemic violations in Nigeria.</div></div></div>
+  </div>
+
+</main>
+
+<footer>
+  <div class="footer-text"><strong>Purpose:</strong> This dashboard compiles publicly available information for awareness and advocacy purposes only.<br>All data sourced from NHRC, SBM Intelligence, Human Rights Watch, Save the Children, NBS, and verified news reports.</div>
+  <div class="footer-text" style="text-align:right">Built for the Nigerian diaspora community<br><strong>Columbus, Ohio &middot; 2026</strong></div>
+</footer>
+
+<script>
+
+  // ── Sort cards by date descending ──────────────────────────────────────
+  function parseSortDate(card) {
+    const d = card.dataset.sortdate;
+    return d ? new Date(d).getTime() : 0;
+  }
+
+  function sortCardsByDate() {
+    const grid  = document.getElementById('incident-grid');
+    const cards = Array.from(grid.querySelectorAll('.incident-card'));
+    cards.sort((a, b) => parseSortDate(b) - parseSortDate(a));
+    cards.forEach(c => grid.appendChild(c));
+  }
+
+  // ── Dynamic stat counter with count-up animation ──────────────────────
+  function updateDashboardStat() {
+    const el = document.getElementById('stat-incidents-dashboard');
+    if (!el) return;
+    const target = document.querySelectorAll('.incident-card').length;
+    const duration = 1200;
+    const steps = 30;
+    const increment = target / steps;
+    let current = 0;
+    const timer = setInterval(() => {
+      current += increment;
+      if (current >= target) {
+        el.textContent = target;
+        clearInterval(timer);
+      } else {
+        el.textContent = Math.floor(current);
+      }
+    }, duration / steps);
+  }
+
+  // ── Toggle government response ─────────────────────────────────────────
+  function toggleResp(btn) {
+    const panel  = btn.nextElementSibling;
+    const isOpen = panel.classList.contains('visible');
+    panel.classList.toggle('visible', !isOpen);
+    btn.classList.toggle('open', !isOpen);
+    btn.textContent = (isOpen ? '\u25b6' : '\u25bc') + ' Government Response';
+  }
+
+  // ── Filters ────────────────────────────────────────────────────────────
+  let currentType = 'all', currentGeo = 'all';
+
+  function typeFilter(type, btn) {
+    currentType = type;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    applyFilters();
+  }
+
+  function geoFilter(geo) {
+    currentGeo = geo;
+    document.querySelectorAll('.geo-item').forEach(el => el.classList.remove('active'));
+    const target = document.getElementById('geo-' + geo);
+    if (target) { target.classList.add('active'); target.scrollIntoView({ behavior:'smooth', block:'nearest' }); }
+    applyFilters();
+  }
+
+  function highlightState(geo) {
+    geoFilter(geo);
+    setTimeout(() => document.getElementById('incident-grid').scrollIntoView({ behavior:'smooth', block:'start' }), 300);
+  }
+
+  function applyFilters() {
+    const search = document.getElementById('search-box').value.toLowerCase().trim();
+    let visible  = 0;
+    document.querySelectorAll('.incident-card').forEach(card => {
+      const ok = (currentType === 'all' || card.dataset.type === currentType)
+              && (currentGeo  === 'all' || card.dataset.geo  === currentGeo)
+              && (!search || card.textContent.toLowerCase().includes(search));
+      card.classList.toggle('hidden', !ok);
+      if (ok) visible++;
+    });
+    document.getElementById('card-count').textContent = visible + ' record' + (visible !== 1 ? 's' : '');
+  }
+
+  // ── Init ───────────────────────────────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', () => {
+    sortCardsByDate();
+    updateDashboardStat();
+    document.getElementById('geo-all').classList.add('active');
+    applyFilters();
+  });
+</script>
+</body>
+</html>
